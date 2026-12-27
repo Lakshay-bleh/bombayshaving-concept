@@ -73,7 +73,7 @@ export function chin(lump){const skin=skinMat('#a8745a',.36,{shade:{value:.35}})
    vec3 S(vec2 a){return B(a)+Nn(a)*h(a);}
    void main(){vec2 a=vec2(position.x*hw,position.y);vec3 p=S(a);vec3 px=S(a+vec2(.05,0.)),py=S(a+vec2(0.,.005));vn_=normalize(cross(p-px,py-p))*1.;vh=h(a);uv_=vec2(a.x,a.y*11.)*.085;vec4 w=modelMatrix*vec4(p,1.);vw=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
    fragmentShader:`precision highp sampler2DShadow;uniform sampler2D lp,bub;uniform vec3 bounce;varying vec3 vn_,vw;varying float vh;varying vec2 uv_;${SHADE}
-   void main(){vec3 n=normalize(vn_);if(n.z<0.&&n.y<0.)n=-n;vec4 b=texture2D(bub,uv_*3.3),b2=texture2D(bub,uv_*1.5+.4);vec2 g=texture2D(lp,uv_*2.6+.3).gb*.028;n=normalize(n-vec3(g+b.gb*.5+b2.gb*.36,0.));float ao=smoothstep(-.05,.75,vh)*(.85+.15*smoothstep(-1.2,.1,b.r));if(vh<-.03)discard;gl_FragColor=linearToOutputTexel(vec4(foamCol(n,vh,bounce,sunAt(vw+n*.12),ao),1.));}`,side:T.DoubleSide}))
+   void main(){vec3 n=normalize(vn_);if(n.z<0.&&n.y<0.)n=-n;vec4 b=texture2D(bub,uv_*3.3),b2=texture2D(bub,uv_*1.5+.4);vec2 g=texture2D(lp,uv_*2.6+.3).gb*.028;n=normalize(n-vec3(g+b.gb*.30+b2.gb*.20,0.));float ao=smoothstep(-.05,.75,vh)*(.94+.06*smoothstep(-1.2,.1,b.r));if(vh<-.03)discard;gl_FragColor=linearToOutputTexel(vec4(foamCol(n,vh,bounce,sunAt(vw+n*.12),ao),1.));}`,side:T.DoubleSide}))
   fm.frustumCulled=false;const g=new T.Group();g.add(sk,fm);g.U=U
   g.fit=hw=>{U.hw.value=hw;U.k.value=CH.k;U.cl.value=CH.cl;U.T_.value=CH.T;const p=sg.attributes.position,v=new T.Vector3();for(let i=0;i<p.count;i++){CH.at(P[i*3]*hw,P[i*3+1],v);p.setXYZ(i,v.x,v.y,v.z)}p.needsUpdate=true;sg.computeVertexNormals()}
   return g}

@@ -9,18 +9,21 @@ const cam=new T.Camera()
 /* whipped body: soft heaps with creases where they fold over each other. height r, slope gb */
 export const lumps=gl=>bake(gl,512,`
   float puff(vec2 u,float n){vec2 p=u*n,i=floor(p),f=p-i;float s=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y);vec3 r=h3(mod(i+o,n)+n*7.);vec2 d=o+r.xy-f;float R=.75+.45*r.z;float k=max(0.,1.-dot(d,d)/(R*R));s+=exp(7.*k*sqrt(k));}return log(s)/7.;}
-  float H(vec2 u){vec2 w=u+.05*(vec2(vn(u,5.),vn(u+.4,5.))-.5)+.018*(vec2(vn(u,13.),vn(u+.4,13.))-.5);return puff(w,4.)*.62+puff(w+.3,8.)*.24+puff(w+.7,17.)*.08+vn(w,40.)*.03;}
+  float H(vec2 u){vec2 w=u+.05*(vec2(vn(u,5.),vn(u+.4,5.))-.5)+.018*(vec2(vn(u,13.),vn(u+.4,13.))-.5);return puff(w,4.)*.65+puff(w+.3,9.)*.29+puff(w+.7,21.)*.06;}
   void main(){float e=.003,h=H(q);gl_FragColor=vec4(h,(H(q+vec2(e,0.))-h)/e,(H(q+vec2(0.,e))-h)/e,1.);}`)
 /* the skin of it: thousands of tiny bubbles, a few bigger ones that burst. r height, gb slope */
 export const bubbles=gl=>bake(gl,1024,`
-  float H(vec2 u){vec3 a=cells(u,120.,1.),b=cells(u+.3,64.,1.),c=cells(u+.6,24.,1.);float h=.25*vn(u,60.);h-=.55*smoothstep(.38,.05,a.x)*a.z;h-=.75*smoothstep(.30,.08,b.x)*step(.55,b.z);float r=.10+.14*fract(c.z*9.);r*=.7;h-=1.0*sqrt(max(0.,1.-c.x*c.x/(r*r)))*step(.80,c.z);return h;}
+  float H(vec2 u){vec3 a=cells(u,120.,1.),b=cells(u+.3,64.,1.),c=cells(u+.6,24.,1.);float h=.10*vn(u,60.);h-=.40*smoothstep(.42,.05,a.x)*a.z;h-=.55*smoothstep(.26,.08,b.x)*step(.82,b.z);float r=.10+.14*fract(c.z*9.);r*=.7;h-=1.0*sqrt(max(0.,1.-c.x*c.x/(r*r)))*step(.95,c.z);return h;}
   void main(){float e=1./1024.,h=H(q);gl_FragColor=vec4(h,(H(q+vec2(e,0.))-h)/e/200.,(H(q+vec2(0.,e))-h)/e/200.,1.);}`)
 export const BUB={value:null}
 /* n: normal, h: height, lit: 0 in shadow, ao: 0 in a deep fold */
 export const SHADE=`uniform sampler2DShadow smap;uniform mat4 smat;uniform vec3 sun;
  float sunAt(vec3 w){vec4 s=smat*vec4(w,1.);vec3 q=s.xyz/s.w;if(q.z>1.||q.x<0.||q.x>1.||q.y<0.||q.y>1.)return 1.;float o=0.;for(int i=0;i<8;i++){float a=float(i)*2.4,r=.0032*sqrt((float(i)+.5)/8.);o+=texture(smap,vec3(q.xy+r*vec2(cos(a),sin(a)),q.z-.002));}return o/8.;}
- vec3 foamCol(vec3 n,float h,vec3 bounce,float lit,float ao){float nl=dot(n,sun);float k=smoothstep(-.35,1.,nl);vec3 sky=mix(mix(vec3(.50,.52,.56),bounce,.22),vec3(.74,.78,.84),n.y*.5+.5);
-  vec3 c=sky*mix(.42,1.,ao)*.66+vec3(1.,.965,.91)*k*k*mix(.10,1.,lit)*.54;c+=vec3(.05,.022,.012)*smoothstep(.0,.5,k)*(1.-lit);vec3 H_=normalize(sun+vec3(0.,0.,1.));c+=.05*pow(max(0.,dot(n,H_)),34.)*lit;return c*vec3(.955,.95,.94);}`
+ vec3 foamCol(vec3 n,float h,vec3 bounce,float lit,float ao){float nl=dot(n,sun);float k=smoothstep(-.75,1.,nl);
+  /* light goes in and comes out again: shadows stay pale and a little blue, folds pick up the wall */
+  vec3 sky=mix(mix(vec3(.70,.74,.82),bounce,.16),vec3(.86,.90,.97),n.y*.5+.5);
+  vec3 c=sky*mix(vec3(.40,.43,.50),vec3(1.),ao)*.66+vec3(1.,.975,.94)*k*k*mix(.22,1.,lit)*.42;c+=vec3(.05,.035,.03)*(1.-abs(lit*2.-1.));
+  vec3 H_=normalize(sun+vec3(0.,0.,1.));float nh=max(0.,dot(n,H_));c+=.035*pow(nh,24.)*lit;return c*vec3(.965,.965,.965);}`
 
 export class Foam{
   constructor(gl,scene,lump){this.gl=gl;const N=[320,180];this.rt=[0,1].map(()=>new T.WebGLRenderTarget(...N,{type:T.HalfFloatType,depthBuffer:false}));this.i=0
@@ -44,12 +47,12 @@ export class Foam{
       float h=d<=0.?0.:sqrt(1.-(1.-k)*(1.-k))*.74+(bump-.5)*(2.1*k+.12)+pile*.75;gl_FragColor=vec4(h,d,0.,1.);}`}))
     this.m=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:this.u,transparent:true,depthTest:false,depthWrite:false,vertexShader:FS,fragmentShader:`precision highp sampler2DShadow;varying vec2 q;uniform sampler2D ht,bub;uniform float asp,shd;uniform vec3 wall,shc;uniform vec2 px;
      ${SHADE}
-     float shade(vec2 u,float h){vec2 dir=normalize(sun.xy);float sl=sun.z/length(sun.xy),o=0.;float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));for(int i=0;i<11;i++){float s=(float(i)+.35+j)*(.03+.0085*float(i));float H=textureLod(ht,u+dir*s/vec2(asp*10.,10.),1.).r;o=max(o,smoothstep(0.,.05+s*.16,H-h-s*sl));}return 1.-o;}
+     float shade(vec2 u,float h){vec2 dir=normalize(sun.xy);float sl=sun.z/length(sun.xy),o=0.;float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));for(int i=0;i<11;i++){float s=(float(i)+.35+j)*(.03+.0085*float(i));float H=textureLod(ht,u+dir*s/vec2(asp*10.,10.),1.).r;o=max(o,smoothstep(0.,.10+s*.34,H-h-s*sl));}return 1.-o;}
      void main(){vec2 p=(q-.5)*vec2(asp*10.,10.);vec2 v=texture2D(ht,q).rg;float h=v.r,d=v.g,a=smoothstep(-.008,.02,d);
       if(a<.002){float s=1.-shade(q,0.);if(s<.02)discard;gl_FragColor=linearToOutputTexel(vec4(shc,1.));gl_FragColor.a=s*shd;return;}
       vec2 e=px*1.2;float hx=texture2D(ht,q+vec2(e.x,0.)).r-texture2D(ht,q-vec2(e.x,0.)).r,hy=texture2D(ht,q+vec2(0.,e.y)).r-texture2D(ht,q-vec2(0.,e.y)).r;vec2 g=vec2(hx/(e.x*asp*20.),hy/(e.y*20.));
-      vec4 b=texture2D(bub,p*.30),b2=texture2D(bub,p*.13+.4);float thin=smoothstep(.02,.35,h);vec3 n=normalize(vec3(-g*1.05-(b.gb*.34+b2.gb*.30)*thin,1.));
-      float ao=clamp(1.-(textureLod(ht,q,4.).r-h)*1.5,0.,1.)*clamp(1.-(textureLod(ht,q,6.).r-h)*.7,0.,1.);ao*=.82+.18*smoothstep(-1.4,.1,b.r+b2.r*.6);
+      vec4 b=texture2D(bub,p*.30),b2=texture2D(bub,p*.13+.4);float thin=smoothstep(.02,.35,h);vec3 n=normalize(vec3(-g*1.05-(b.gb*.26+b2.gb*.15+texture2D(bub,p*.71+.2).gb*.16)*thin,1.));
+      float ao=clamp(1.-(textureLod(ht,q,4.).r-h)*1.5,0.,1.)*clamp(1.-(textureLod(ht,q,6.).r-h)*.7,0.,1.);ao*=.93+.07*smoothstep(-1.4,.1,b.r+b2.r*.6);
       vec3 c=foamCol(n,h,wall,min(shade(q,h+.015),sunAt(vec3(p,h-.4))),ao);gl_FragColor=linearToOutputTexel(vec4(c,1.));gl_FragColor.a=a*(.86+.14*thin);}`}))
     this.m.frustumCulled=false;this.m.renderOrder=10;this.m.visible=false;scene.add(this.m);this.clear()}
   size(w,h){this.ht.setSize(w,h);this.u.px.value.set(1/w,1/h)}

@@ -42,7 +42,7 @@ void main(){
  vec2 cc=floor((root.xy+cl.xy)*97.+.5);ct=fract(sin(dot(cc,vec2(12.9898,78.233)))*43758.5453);hz=(c.z-r0.z)/max(len,.01);
  tg=tn;gl_Position=projectionMatrix*viewMatrix*vec4(c,1.);
 }`
-const FRAG=`precision highp sampler2DShadow;uniform sampler2DShadow smap;uniform vec3 flat_,hi,ink,tip,sun;uniform float sh,patchy,ps,ns,ao,band,sharp_;varying float s_,t_,r_,id_,L_;varying vec3 tg;varying vec2 rp;varying vec4 sc;varying float ct,hz;
+const FRAG=`precision highp sampler2DShadow;uniform sampler2DShadow smap;uniform vec3 flat_,hi,ink,tip,sun;uniform float sh,patchy,ps,ns,ao,band,sharp_,hero;varying float s_,t_,r_,id_,L_;varying vec3 tg;varying vec2 rp;varying vec4 sc;varying float ct,hz;
 ${COWFN}
 float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
 void main(){
@@ -53,6 +53,12 @@ void main(){
  if(sh>.5){gl_FragColor=linearToOutputTexel(vec4(flat_,a));return;}
  vec3 Tn=normalize(tg),V=vec3(0.,0.,1.),H=normalize(sun+V);float side=clamp(f/max(hw,.01),-1.,1.);
  vec3 N=normalize(V-Tn*Tn.z+1e-4);vec3 B=cross(Tn,N);N=normalize(N+B*side*.75);
+ if(hero>.5){ // one hair, huge: a round dark shaft, one long shine down it, the edges of its scales only just there
+  float z=sqrt(max(0.,1.-side*side));vec3 Bn=normalize(cross(Tn,vec3(0.,0.,1.))),Fn=normalize(cross(Bn,Tn));
+  float v=t_*L_*22.+.9*sin(side*3.+t_*31.)+1.3*side*side,sc_=fract(v),lip=smoothstep(0.,.10,sc_);
+  vec3 M=normalize(Bn*side+Fn*(z+.05)+Tn*.10*(sc_-.5));float nl=max(0.,dot(M,sun)),nh=max(0.,dot(normalize(M-Tn*dot(M,Tn)*.8),normalize(H-Tn*dot(H,Tn))));
+  vec3 c=mix(ink,tip,smoothstep(.15,1.,t_))*mix(.80,1.,lip);
+  vec3 o=c*(.16+1.05*nl)+c*vec3(1.3,.9,.7)*.5*pow(1.-z,3.)+hi*.13*pow(nh,7.)*mix(.8,1.,lip)+vec3(1.,.86,.70)*.30*pow(nh,110.)*mix(.55,1.,lip);gl_FragColor=linearToOutputTexel(vec4(min(o,1.),a));return;}
  float lit=1.;vec3 q=sc.xyz/sc.w;if(q.z<1.&&q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){float g=.0011;lit=(texture(smap,vec3(q.xy,q.z-.0012))*2.+texture(smap,vec3(q.xy+vec2(g,g),q.z-.0012))+texture(smap,vec3(q.xy-vec2(g,g),q.z-.0012))+texture(smap,vec3(q.xy+vec2(-g,g),q.z-.0012))+texture(smap,vec3(q.xy+vec2(g,-g),q.z-.0012)))/6.;}
  float occ=mix(1.,mix(ao,1.,smoothstep(0.,.75,t_)),smoothstep(.03,.4,L_));
  occ*=mix(1.,mix(max(.35,ao),1.,smoothstep(-.02,.30,hz)),smoothstep(.2,.8,L_));
@@ -79,7 +85,7 @@ export class Hair{
     this.max=max;const g=this.g=new T.InstancedBufferGeometry(),[p,ix]=strip(o.seg||6);g.setAttribute('position',p);g.setIndex(ix)
     this.a={};for(const[k,n]of[['root',3],['dir',3],['rn',4],['mk',4],['cl',3]]){this.a[k]=new T.InstancedBufferAttribute(new Float32Array(max*n),n);g.setAttribute(k,this.a[k])}
     const rn=this.a.rn.array;for(let i=0;i<rn.length;i++)rn[i]=R()
-    const u=this.u={...HU,sh:{value:0},wall:{value:o.wall??-.6},M:{value:Array.from({length:8},()=>new T.Matrix4())},gr0:{value:new T.Vector4()},gr1:{value:new T.Vector4()},len:{value:1},lr:{value:new T.Vector2(.55,1.3)},wid:{value:.045},ns:{value:o.ns||1},clump:{value:o.clump??.6},lie:{value:o.lie??.35},sway:{value:o.sway??1},ao:{value:o.ao??.22},band:{value:0},sharp_:{value:o.sharp||2.4},curl:{value:0},freq:{value:6},droop:{value:0},comb:{value:new T.Vector3()},flyK:{value:.35},stag:{value:.8},zl:{value:new T.Vector2(1,1)},swirl:{value:new T.Vector3()},xt:{value:new T.Vector3()},mkOn:{value:0},wild:{value:0},keep:{value:2},ps:{value:1},buzz:{value:0},patchy:{value:0},ink:{value:new T.Color(o.ink||'#140c08')},tip:{value:new T.Color(o.tip||'#3c2314')},hi:{value:new T.Color(o.hi||'#94582f')},
+    const u=this.u={...HU,sh:{value:0},wall:{value:o.wall??-.6},M:{value:Array.from({length:8},()=>new T.Matrix4())},gr0:{value:new T.Vector4()},gr1:{value:new T.Vector4()},len:{value:1},lr:{value:new T.Vector2(.55,1.3)},wid:{value:.045},ns:{value:o.ns||1},clump:{value:o.clump??.6},lie:{value:o.lie??.35},sway:{value:o.sway??1},ao:{value:o.ao??.22},band:{value:0},hero:{value:o.hero||0},sharp_:{value:o.sharp||2.4},curl:{value:0},freq:{value:6},droop:{value:0},comb:{value:new T.Vector3()},flyK:{value:.35},stag:{value:.8},zl:{value:new T.Vector2(1,1)},swirl:{value:new T.Vector3()},xt:{value:new T.Vector3()},mkOn:{value:0},wild:{value:0},keep:{value:2},ps:{value:1},buzz:{value:0},patchy:{value:0},ink:{value:new T.Color(o.ink||'#140c08')},tip:{value:new T.Color(o.tip||'#3c2314')},hi:{value:new T.Color(o.hi||'#94582f')},
       S:{value:[0,1,2].map(()=>new T.Vector4(0,0,0,1))},SP:{value:[0,1,2].map(()=>new T.Vector4())}}
     const mat=(sh,f)=>new T.ShaderMaterial({uniforms:{...u,sh:{value:sh},...f},vertexShader:VERT,fragmentShader:FRAG,side:T.DoubleSide,alphaToCoverage:true,...(o.top?{transparent:true,blending:T.NoBlending}:{})})
     this.m=new T.Mesh(g,mat(0));this.s=new T.Mesh(g,mat(1,o.flat?{flat_:o.flat}:{}));this.m.frustumCulled=this.s.frustumCulled=false;this.s.renderOrder=-4;this.m.renderOrder=o.top?20:2;this.s.visible=o.shadow!==false;this.sh=o.shadow!==false

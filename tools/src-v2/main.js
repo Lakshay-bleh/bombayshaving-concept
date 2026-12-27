@@ -30,7 +30,7 @@ const lump=lumps(gl),foam=new Foam(gl,scene,lump)
 
 /* ---------- heads of hair ---------- */
 const q=small?.5:1
-const hDay=new Hair(scene,small?14000:33000,{seg:6,flat:{value:C('#000')}}),hEdge=new Hair(scene,small?4200:9500,{seg:7,ns:3}),hField=new Hair(scene,small?12000:27000,{seg:6,ns:3,shadow:false,clump:.8}),hTim=new Hair(scene,small?7000:15000,{seg:4,ns:3,shadow:false}),hChin=new Hair(scene,small?4200:11000,{seg:6,shadow:false,sharp:3,clump:.5}),hMoo=new Hair(scene,small?14000:34000,{seg:5,ns:3,clump:.8}),hMan=new Hair(scene,small?11000:24000,{seg:6,ns:3,shadow:false,clump:.8}),hGlug=new Hair(scene,small?9000:19000,{seg:6,ns:2}),hEnd=new Hair(scene,small?12000:30000,{seg:4,sharp:3}),hOne=new Hair(scene,1,{seg:48,sharp:3.2,ink:'#35200f',tip:'#8a5a36',hi:'#ffcf9c'}),hBr=new Hair(scene,small?2600:4600,{seg:5,ns:4,sharp:5,shadow:false,top:1})
+const hDay=new Hair(scene,small?14000:33000,{seg:6,flat:{value:C('#000')}}),hEdge=new Hair(scene,small?4200:9500,{seg:7,ns:3}),hField=new Hair(scene,small?12000:27000,{seg:6,ns:3,shadow:false,clump:.8}),hTim=new Hair(scene,small?7000:15000,{seg:4,ns:3,shadow:false}),hChin=new Hair(scene,small?4200:11000,{seg:6,shadow:false,sharp:3,clump:.5}),hMoo=new Hair(scene,small?14000:34000,{seg:5,ns:3,clump:.8}),hMan=new Hair(scene,small?11000:24000,{seg:6,ns:3,shadow:false,clump:.8}),hGlug=new Hair(scene,small?9000:19000,{seg:6,ns:2}),hEnd=new Hair(scene,small?12000:30000,{seg:4,sharp:3}),hOne=new Hair(scene,1,{seg:48,sharp:3.2,hero:1,ink:'#1d1109',tip:'#5a3820',hi:'#ffcf9c'}),hBr=new Hair(scene,small?2600:4600,{seg:5,ns:4,sharp:5,shadow:false,top:1})
 const ALL=[hDay,hEdge,hField,hTim,hChin,hMoo,hMan,hGlug,hEnd,hOne,hBr]
 for(const x of ALL){x.u.wid.value*=small?1.25:1}
 
@@ -144,7 +144,7 @@ function field(s,dt){const on=s>1.35&&s<4.66;hField.show(on);CB.visible=on&&s>1.
   put(PN,0,tall?-1.75:-W*.40,tall?-2.3:-2.6,.05,k*1.05);PN.position.z+=.22;PN.rotation.set(-.12,.4,-1.02+Math.sin(now*1.3)*.012);put(BI,1,tall?.75:W*.055,tall?1.15:-.95,.12,k*(tall?.92:1.0));BI.rotation.set(-.22,.18,.16+Math.sin(now*1.1+1)*.012);put(SH,2,tall?.5:W*.33,tall?-2.6:-1.9,.1,k*(tall?.62:.72));SH.rotation.set(-.12,-.1,(tall?-.5:-.22)+Math.sin(now*1.2+2)*.012);const sn=.17+.05*Math.sin(now*2.2);SH.a.rotation.z=sn;SH.b.rotation.z=-sn
   const pk=up(1);if(pk>.6&&peek<=.6&&dt)audio.play('pop',.7,.7);peek=pk
   const c=back(lin(1.72,1.9,s));CB.position.set(tall?-W*.2:-W*.32,(tall?3.7:3.1)+(1-c)*5,.3);CB.rotation.set(-.32,.12,(tall?.2:.30)+Math.sin(now*1.4)*.015+vel*.04);CB.scale.setScalar(tall?.44:.74)
-  const p=back(lin(2.82,3.0,s));NE.position.set(tall?W*.18:W*.35,tall?-2.9:-2.75,lerp(-3.2,.28,p));NE.scale.setScalar(tall?.5:.72);NE.rotation.set(-.32,-.12,.2+(1-p)*.8);NE.egg.rotation.z=-.62+Math.sin(now*2.6)*.05*(Math.sin(now*.7)>.2?1:0);if(p>.9&&coo<.9&&dt)audio.play('boing',.4,1.5);coo=p}
+  const p=back(lin(2.82,3.0,s));NE.position.set(tall?W*.34:W*.43,tall?-3.2:-3.0,lerp(-3.2,.28,p));NE.scale.setScalar(tall?.33:.6);NE.rotation.set(-.32,-.12,.2+(1-p)*.8);NE.egg.rotation.z=-.62+Math.sin(now*2.6)*.05*(Math.sin(now*.7)>.2?1:0);if(p>.9&&coo<.9&&dt)audio.play('boing',.4,1.5);coo=p}
 
 /* ---------- 3. foam ---------- */
 const v2=(x,y)=>new T.Vector2(x,y)
